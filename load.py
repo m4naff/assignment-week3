@@ -76,3 +76,30 @@ def load_base(connection, sid, source_directory):
                    INTERVAL '1 day') AS calendar(day)
     '''), {'first_date': first_date, 'last_date': last_date})
     return domain, first_date, last_date
+
+
+def load_warehouse(connection, sid, source_directory):
+    domain, first_date, last_date = load_base(connection, sid, source_directory)
+    connection.execute(text(sql_file('scd2.sql')), {'first_date': first_date})
+    connection.execute(text('''
+        INSERT INTO fact_event (event_id, person_sk, item_id, event_branch, date_key,
+                                quantity, unit_price)
+        SELECT e.event_id, p.person_sk, e.item_id, e.branch, e.event_date,
+               e.quantity, i.price
+        FROM stage_events AS e
+        JOIN dim_person AS p
+          ON e.person_id = p.person_id
+         AND e.event_date >= p.valid_from
+         AND (e.event_date < p.valid_to OR p.valid_to IS NULL)
+        JOIN dim_item AS i USING (item_id)
+    '''))
+    events, facts, people, current_people, unknown_changes = connection.execute(text('''
+        SELECT (SELECT count(*) FROM stage_events),
+               (SELECT count(*) FROM fact_event),
+               (SELECT count(*) FROM stage_people),
+               (SELECT count(*) FROM dim_person WHERE valid_to IS NULL),
+               (SELECT count(*) FROM stage_changes ANTI JOIN stage_people USING (person_id))
+    ''')).one()
+    if events != facts or people != current_people or unknown_changes:
+        raise ValueError('Fakt sətirləri və ya cari şəxs versiyaları mənbə ilə uyğun gəlmir.')
+    return domain, first_date, last_date
