@@ -1,0 +1,7 @@
+/*_people_*.csv
+/*_items_*.csv
+/*_events_*.csv
+/*_changes_*.csv
+/warehouse.duckdb*
+/.venv/
+__pycache__/
