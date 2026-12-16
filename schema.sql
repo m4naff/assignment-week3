@@ -18,7 +18,7 @@ CREATE TABLE dim_person (
     person_sk BIGINT PRIMARY KEY,
     person_id INTEGER NOT NULL,
     name VARCHAR NOT NULL,
-    home_branch VARCHAR NOT NULL REFERENCES dim_branch(branch_name),
+    home_branch VARCHAR NOT NULL,
     plan VARCHAR NOT NULL CHECK (plan IN ('standart', 'premium')),
     valid_from DATE NOT NULL,
     valid_to DATE,
